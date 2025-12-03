@@ -530,11 +530,34 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       content: outputText || 'I was unable to generate a response.',
     })
-  } catch (error) {
+  } catch (error: any) {
     console.error('Chat API error:', error)
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error'
+    
+    // Provide specific error messages based on the error type
+    let errorMessage = 'Unknown error'
+    
+    if (error instanceof Error) {
+      errorMessage = error.message
+      
+      // Check for OpenAI-specific errors
+      if (error.message.includes('401') || error.message.includes('Incorrect API key') || error.message.includes('invalid_api_key')) {
+        errorMessage = 'OpenAI API key is invalid. Please check your OpenAI API key and try again.'
+      } else if (error.message.includes('429')) {
+        errorMessage = 'OpenAI rate limit exceeded. Please wait a moment and try again.'
+      } else if (error.message.includes('ObservePoint API error: 401') || error.message.includes('ObservePoint API error: 403')) {
+        errorMessage = 'ObservePoint API key is invalid. Please check your ObservePoint API key and try again.'
+      } else if (error.message.includes('ObservePoint API error')) {
+        errorMessage = `ObservePoint API error: ${error.message}`
+      }
+    }
+    
+    // Check for error status/code properties (OpenAI SDK errors)
+    if (error?.status === 401 || error?.code === 'invalid_api_key') {
+      errorMessage = 'OpenAI API key is invalid. Please check your OpenAI API key and try again.'
+    }
+    
     return NextResponse.json(
-      { error: `Failed to process request: ${errorMessage}` },
+      { error: errorMessage },
       { status: 500 }
     )
   }

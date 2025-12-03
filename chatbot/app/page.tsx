@@ -172,11 +172,11 @@ export default function Home() {
         }),
       })
 
-      if (!response.ok) {
-        throw new Error('Failed to get response')
-      }
-
       const data = await response.json()
+      
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to get response')
+      }
       
       const assistantMessage: Message = {
         id: (Date.now() + 1).toString(),
@@ -188,10 +188,11 @@ export default function Home() {
       setMessages(prev => [...prev, assistantMessage])
     } catch (error) {
       console.error('Error:', error)
+      const errorText = error instanceof Error ? error.message : 'Unknown error occurred'
       const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
-        content: 'Sorry, I encountered an error. Please make sure your API keys are configured correctly and try again.',
+        content: `**Error:** ${errorText}`,
         timestamp: new Date(),
       }
       setMessages(prev => [...prev, errorMessage])
