@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { onRequest } from 'firebase-functions/v2/https'
 import OpenAI from 'openai'
 
 const API_BASE_URL = 'https://api.observepoint.com'
@@ -451,22 +451,30 @@ When responding:
 
 You have access to the user's ObservePoint data through various tools. Use them to answer questions about their analytics implementation.`
 
-export async function POST(request: NextRequest) {
+// Firebase Function for chat API
+export const api = onRequest({ cors: true }, async (req, res) => {
+  if (req.method !== 'POST') {
+    res.status(405).json({ error: 'Method not allowed' })
+    return
+  }
+
+  // Check if this is the chat endpoint
+  if (!req.path.includes('/chat')) {
+    res.status(404).json({ error: 'Not found' })
+    return
+  }
+
   try {
-    const { messages, openaiKey, observepointKey } = await request.json()
+    const { messages, openaiKey, observepointKey } = req.body
 
     if (!openaiKey) {
-      return NextResponse.json(
-        { error: 'OpenAI API key not provided. Please enter your API key in the settings.' },
-        { status: 400 }
-      )
+      res.status(400).json({ error: 'OpenAI API key not provided. Please enter your API key in the settings.' })
+      return
     }
 
     if (!observepointKey) {
-      return NextResponse.json(
-        { error: 'ObservePoint API key not provided. Please enter your API key in the settings.' },
-        { status: 400 }
-      )
+      res.status(400).json({ error: 'ObservePoint API key not provided. Please enter your API key in the settings.' })
+      return
     }
 
     // Create OpenAI client with user's key
@@ -527,7 +535,7 @@ export async function POST(request: NextRequest) {
       outputText = textOutput?.content || textOutput?.text || 'I was unable to generate a response.'
     }
 
-    return NextResponse.json({
+    res.json({
       content: outputText || 'I was unable to generate a response.',
     })
   } catch (error: any) {
@@ -556,9 +564,6 @@ export async function POST(request: NextRequest) {
       errorMessage = 'OpenAI API key is invalid. Please check your OpenAI API key and try again.'
     }
     
-    return NextResponse.json(
-      { error: errorMessage },
-      { status: 500 }
-    )
+    res.status(500).json({ error: errorMessage })
   }
-}
+})

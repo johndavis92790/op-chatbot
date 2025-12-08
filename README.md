@@ -1,15 +1,12 @@
 # ObservePoint Analytics Assistant
 
-An AI-powered chatbot and MCP server for interacting with ObservePoint analytics data using natural language. Built for analytics professionals who want to quickly get insights from their ObservePoint data without navigating through multiple dashboards.
+An AI-powered chatbot for interacting with ObservePoint analytics data using natural language. Built for analytics professionals who want to quickly get insights from their ObservePoint data without navigating through multiple dashboards.
+
+**Live Demo:** https://observepoint-chatbot.web.app
 
 ## What is This?
 
-This project provides two ways to interact with your ObservePoint data using AI:
-
-1. **Web Chatbot** (`chatbot/`) - A beautiful, modern chat interface where you can ask questions about your analytics implementation in plain English
-2. **MCP Server** (`mcp-server/`) - A Model Context Protocol server that integrates directly with AI-powered IDEs like Windsurf and Cursor
-
-Both tools connect to the [ObservePoint API](https://api-docs.observepoint.com/) and use AI to translate your natural language questions into API calls, then present the results in an easy-to-understand format.
+A beautiful, modern chat interface where you can ask questions about your analytics implementation in plain English. It connects to the [ObservePoint API](https://api-docs.observepoint.com/) and uses AI to translate your natural language questions into API calls, then presents the results in an easy-to-understand format.
 
 ---
 
@@ -116,7 +113,7 @@ Ask questions the way you'd ask a colleague. The AI understands context and tran
 - ObservePoint API key (get from https://app.observepoint.com/my-profile)
 - OpenAI API key (get from https://platform.openai.com/api-keys)
 
-### Setup the Chatbot
+### Local Development
 
 ```bash
 # Navigate to chatbot directory
@@ -124,6 +121,7 @@ cd chatbot
 
 # Install dependencies
 npm install
+cd functions && npm install && cd ..
 
 # Run the development server
 npm run dev
@@ -133,53 +131,26 @@ Open http://localhost:3000 to use the chatbot.
 
 **Note:** API keys are entered directly in the UI - no environment files needed! Your keys are stored only in browser memory and never saved to disk or sent to any server except OpenAI and ObservePoint directly.
 
-### Setup the MCP Server (for IDE integration)
+### Deploy to Firebase
 
 ```bash
-# Navigate to MCP server directory
-cd mcp-server
+# Login to Firebase (first time only)
+firebase login
 
-# Install dependencies
-npm install
-
-# Build the server
-npm run build
-```
-
-#### Configure in Windsurf/Cursor
-
-Add to your MCP settings (usually in `~/.codeium/windsurf/mcp_config.json`):
-
-```json
-{
-  "mcpServers": {
-    "observepoint": {
-      "command": "node",
-      "args": ["/absolute/path/to/mcp-server/dist/index.js"],
-      "env": {
-        "OBSERVEPOINT_API_KEY": "your-api-key-here"
-      }
-    }
-  }
-}
+# Deploy
+npm run deploy
 ```
 
 ---
 
 ## How It Works
 
-### The Chatbot
-
 1. You type a question in natural language
-2. The question is sent to OpenAI's GPT-5 with function calling enabled
-3. GPT-5 decides which ObservePoint API calls are needed to answer your question
+2. The question is sent to OpenAI's GPT with function calling enabled
+3. GPT decides which ObservePoint API calls are needed to answer your question
 4. The chatbot executes those API calls against your ObservePoint account
-5. GPT-5 formats the results into a human-readable response
+5. GPT formats the results into a human-readable response
 6. You see the answer in the chat interface
-
-### The MCP Server
-
-The MCP (Model Context Protocol) server allows AI assistants in your IDE to directly access ObservePoint data. When you're coding and need to check something about your analytics implementation, you can ask right from your editor.
 
 ---
 
@@ -245,49 +216,13 @@ Note: I noticed GA4 is missing on 3 checkout pages. Would you like me to show yo
 
 ---
 
-## MCP Server Tools
-
-The MCP server exposes these tools for IDE integration:
-
-| Tool | Description |
-|------|-------------|
-| `get_recent_audit_runs` | Get recent audit run statuses and scores |
-| `list_audits` | List all configured audits |
-| `get_audit_details` | Get details for a specific audit |
-| `run_audit` | Trigger an audit to run immediately |
-| `get_journey_statuses` | Get web journey run statuses |
-| `list_journeys` | List all configured journeys |
-| `run_journey` | Trigger a journey to run immediately |
-| `get_tag_inventory` | Get tag inventory across sites |
-| `get_tags_by_category` | Get tags grouped by category |
-| `get_cookie_inventory` | Get cookie inventory for compliance |
-| `get_popular_cookies` | Get most common cookies |
-| `get_accessibility_issues` | Get accessibility issues by severity |
-| `get_rule_results` | Get validation rule results |
-| `get_triggered_alerts` | Get triggered alerts |
-| `get_audited_pages` | Get audited page information |
-| `get_network_requests` | Get captured network requests |
-| `list_folders` | List organization folders |
-| `get_account_usage` | Get account usage statistics |
-| `query_grid` | Execute custom Grid API queries |
-| `get_grid_schema` | Get available columns for an entity |
-
----
-
 ## Architecture
 
 ```
 ┌─────────────────┐     ┌──────────────────┐     ┌─────────────────┐
 │                 │     │                  │     │                 │
-│  Chatbot UI     │────▶│  OpenAI GPT-5    │────▶│  ObservePoint   │
-│  (Next.js)      │     │  (Function Call) │     │  API            │
-│                 │     │                  │     │                 │
-└─────────────────┘     └──────────────────┘     └─────────────────┘
-
-┌─────────────────┐     ┌──────────────────┐     ┌─────────────────┐
-│                 │     │                  │     │                 │
-│  IDE (Windsurf) │────▶│  MCP Server      │────▶│  ObservePoint   │
-│                 │     │  (stdio)         │     │  API            │
+│  Chatbot UI     │────▶│  Firebase        │────▶│  ObservePoint   │
+│  (Next.js)      │     │  Function + GPT  │     │  API            │
 │                 │     │                  │     │                 │
 └─────────────────┘     └──────────────────┘     └─────────────────┘
 ```
@@ -308,16 +243,14 @@ See https://api-docs.observepoint.com/ for full documentation.
 ## Troubleshooting
 
 ### "API key not configured"
-Make sure you've set both `OPENAI_API_KEY` and `OBSERVEPOINT_API_KEY` in your `.env.local` file.
+Enter both your OpenAI and ObservePoint API keys in the settings panel (click "Set API Keys" in the header).
 
 ### "No results found"
 - Verify your ObservePoint API key has access to the data you're querying
 - Check that you have audits configured and that they have run at least once
 
-### MCP Server not connecting
-- Ensure the path in your MCP config is absolute
-- Check that you've run `npm run build` in the mcp-server directory
-- Verify the `OBSERVEPOINT_API_KEY` environment variable is set correctly
+### CORS errors
+If you see CORS errors, make sure you're using the deployed Firebase URL, not localhost for the API.
 
 ---
 

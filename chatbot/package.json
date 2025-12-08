@@ -6,7 +6,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "build:functions": "cd functions && npm run build",
+    "deploy": "npm run build && npm run build:functions && firebase deploy",
+    "deploy:hosting": "npm run build && firebase deploy --only hosting",
+    "deploy:functions": "npm run build:functions && firebase deploy --only functions",
+    "emulators": "firebase emulators:start"
   },
   "dependencies": {
     "ai": "^3.0.0",
